@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div class="card">
+  <h2>🏫 Book a Room</h2>
+  <form method="POST" id="bookingForm">
+
+    <div class="form-grid">
+      <div class="form-group">
+        <label>Purpose *</label>
+        <select name="purpose" required>
+          <option value="">-- Select Purpose --</option>
+          {% for p in purposes %}
+          <option value="{{ p }}">{{ p }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label>Expected Participants *</label>
+        <input type="number" name="participants" id="participants" min="1" max="900" placeholder="e.g. 50" required/>
+      </div>
+
+      <div class="form-group">
+        <label>Date *</label>
+        <input type="date" name="date" id="date" required/>
+      </div>
+
+      <div class="form-group">
+        <label>Start Time *</label>
+        <input type="time" name="start_time" id="start_time" required/>
+      </div>
+
+      <div class="form-group">
+        <label>End Time *</label>
+        <input type="time" name="end_time" id="end_time" required/>
+      </div>
+
+      <div class="form-group">
+        <label>Block *</label>
+        <select name="block_id" id="block_select" required>
+          <option value="">-- Select Block --</option>
+          {% for block in blocks %}
+          <option value="{{ block.id }}">{{ block.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="form-group full-width">
+        <label>Available Rooms *</label>
+        <select name="room_id" id="room_select" required>
+          <option value="">-- Fill above fields, then rooms will appear --</option>
+        </select>
+        <span id="room_hint" style="font-size:.78rem; color:#888; margin-top:.2rem;"></span>
+      </div>
+    </div>
+
+    <div style="margin-top:1.2rem;">
+      <button type="submit" class="btn btn-primary">✅ Confirm Booking</button>
+    </div>
+  </form>
+</div>
+
+<script>
+  // Set minimum date to today
+  document.getElementById("date").min = new Date().toISOString().split("T")[0];
+
+  function fetchRooms() {
+    const blockId      = document.getElementById("block_select").value;
+    const date         = document.getElementById("date").value;
+    const startTime    = document.getElementById("start_time").value;
+    const endTime      = document.getElementById("end_time").value;
+    const participants = document.getElementById("participants").value;
+
+    const roomSelect = document.getElementById("room_select");
+    const hint       = document.getElementById("room_hint");
+
+    if (!blockId || !participants) return;
+
+    hint.textContent = "Loading rooms...";
+    roomSelect.innerHTML = "<option>Loading...</option>";
+
+    const params = new URLSearchParams({ block_id: blockId, date, start_time: startTime, end_time: endTime, participants });
+
+    fetch(`/api/rooms?${params}`)
+      .then(r => r.json())
+      .then(rooms => {
+        roomSelect.innerHTML = "";
+        if (rooms.length === 0) {
+          roomSelect.innerHTML = "<option value=''>No rooms available for these criteria</option>";
+          hint.textContent = "Try a different date, time, or block.";
+        } else {
+          roomSelect.innerHTML = "<option value=''>-- Select a Room --</option>";
+          rooms.forEach(r => {
+            const opt = document.createElement("option");
+            opt.value = r.id;
+            opt.textContent = `${r.name}  (Capacity: ${r.capacity})`;
+            roomSelect.appendChild(opt);
+          });
+          hint.textContent = `${rooms.length} room(s) found.`;
+        }
+      });
+  }
+
+  ["block_select","date","start_time","end_time","participants"].forEach(id => {
+    document.getElementById(id).addEventListener("change", fetchRooms);
+  });
+</script>
+
+{% endblock %}

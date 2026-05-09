@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div class="card">
+  <h2>📋 {% if session.role == 'admin' %}All Bookings{% else %}My Bookings{% endif %}</h2>
+
+  {% if bookings %}
+  <table>
+    <thead>
+      <tr>
+        {% if session.role == 'admin' %}<th>Booked By</th>{% endif %}
+        <th>Date</th><th>Room</th><th>Block</th>
+        <th>Time</th><th>Purpose</th><th>Participants</th>
+        <th>Status</th><th>Action</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for b in bookings %}
+      <tr>
+        {% if session.role == 'admin' %}<td>{{ b.user.full_name }}</td>{% endif %}
+        <td>{{ b.booking_date.strftime('%d %b %Y') }}</td>
+        <td>{{ b.room.room_number }}</td>
+        <td>{{ b.room.block.name }}</td>
+        <td>{{ b.start_time.strftime('%H:%M') }} – {{ b.end_time.strftime('%H:%M') }}</td>
+        <td>{{ b.purpose }}</td>
+        <td>{{ b.participants }}</td>
+        <td>
+          {% if b.status == 'confirmed' %}
+            <span class="badge badge-green">Confirmed</span>
+          {% else %}
+            <span class="badge badge-red">Cancelled</span>
+          {% endif %}
+        </td>
+        <td>
+          {% if b.status == 'confirmed' %}
+          <a href="{{ url_for('cancel_booking', booking_id=b.id) }}"
+             class="btn btn-danger btn-sm"
+             onclick="return confirm('Cancel this booking?')">Cancel</a>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p style="color:#888; font-size:.9rem;">No bookings found. <a href="{{ url_for('book_room') }}">Book a room →</a></p>
+  {% endif %}
+</div>
+
+{% endblock %}
